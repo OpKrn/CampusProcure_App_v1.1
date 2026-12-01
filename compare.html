@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+{% block title %}Comparative statement{% endblock %}
+{% block crumb %}REQ-{{ '%04d'|format(req.id) }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="t">
+    <div class="sub">{{ req.title }} · REQ-{{ '%04d'|format(req.id) }} · {{ req.department.code }}</div>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('requisition_detail', req_id=req.id) }}">Back to request</a>
+</div>
+
+{% if quotes %}
+<div class="card">
+  <div class="card-head">
+    <h2>Ranked by amount</h2>
+    <div class="topbar-spacer"></div>
+    <span class="sub">L1 is the lowest quotation</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data responsive">
+      <thead><tr><th>Rank</th><th>Vendor</th><th class="num">Amount</th><th class="num">Delivery</th>
+        <th class="num">Difference</th><th>Note</th>
+        {% if req.status == 'Approved' and not req.order %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for q in quotes %}
+        <tr>
+          <td data-label="Rank">{% if loop.first %}<span class="badge b-app">L1</span>{% else %}<span class="sub">L{{ loop.index }}</span>{% endif %}</td>
+          <td data-label="Vendor"><div class="primary">{{ q.vendor.name }}</div><div class="sub">{{ q.vendor.category }}</div></td>
+          <td data-label="Amount" class="num"><strong>{{ ui.money(q.amount) }}</strong></td>
+          <td data-label="Delivery" class="num">{{ q.delivery_days }} d</td>
+          <td data-label="Difference" class="num">{% if loop.first %}—{% else %}+{{ ui.money(q.amount - lowest.amount) }}{% endif %}</td>
+          <td data-label="Note"><span class="sub">{{ q.notes or '—' }}</span></td>
+          {% if req.status == 'Approved' and not req.order %}
+          <td data-label="Action" style="text-align:right">
+            <form method="post" action="{{ url_for('issue_order', req_id=req.id, quote_id=q.id) }}"
+                  data-confirm="Issue a purchase order to {{ q.vendor.name }} for {{ ui.money(q.amount) }}?">
+              <button class="btn btn-sm {{ 'btn-primary' if loop.first else '' }}" type="submit">Issue order</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-foot">
+    <div style="display:flex;gap:26px;flex-wrap:wrap;font-size:13px;color:var(--muted)">
+      <span>Lowest: <strong style="color:var(--text)">{{ ui.money(lowest.amount) }}</strong></span>
+      <span>Highest: <strong style="color:var(--text)">{{ ui.money(quotes[-1].amount) }}</strong></span>
+      <span>Spread: <strong style="color:var(--text)">{{ ui.money(quotes[-1].amount - lowest.amount) }}</strong></span>
+      <span>Department balance: <strong style="color:var(--text)">{{ ui.money(req.department.available) }}</strong></span>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card">{{ ui.empty_state('No quotations yet', 'Record at least one vendor quotation to build the comparison.', url_for('quote_new', req_id=req.id), 'Add a quotation') }}</div>
+{% endif %}
+{% endblock %}

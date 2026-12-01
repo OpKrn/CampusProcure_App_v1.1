@@ -1,0 +1,77 @@
+{% import "_icons.html" as ic %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="{{ url_for('manifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<title>Create account · CampusProcure</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ BUILD|replace(' ', '-') }}">
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-art">
+    <a class="brand" href="{{ url_for('index') }}" style="padding:0;color:inherit">
+      <span class="brand-mark" style="background:rgba(255,255,255,.14);color:#fff">CP</span>
+      <span class="brand-name">CampusProcure</span>
+    </a>
+    <div>
+      <h2>One form, and your department knows the cost.</h2>
+      <p style="margin-top:16px">Your requisition carries your department and its remaining budget, so nobody
+        has to walk to the purchase cell to find out.</p>
+    </div>
+    <p class="quote" style="font-size:12.5px;opacity:.7">TMSL · Software Engineering mini-project</p>
+  </aside>
+
+  <div class="auth-form">
+    <div class="auth-box">
+      <h1>Create your account</h1>
+      <p class="lead">Staff accounts raise requisitions. The procurement cell adds officer accounts.</p>
+
+      <form method="post" action="{{ url_for('register') }}" novalidate>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" name="name" type="text" required placeholder="Ravi Menon" value="{{ request.form.get('name','') }}">
+        </div>
+        <div class="field">
+          <label for="email">College e-mail</label>
+          <input id="email" name="email" type="email" required placeholder="you@college.edu" value="{{ request.form.get('email','') }}">
+        </div>
+        <div class="field">
+          <label for="department_id">Department</label>
+          <select id="department_id" name="department_id" required>
+            <option value="">Choose your department…</option>
+            {% for d in departments %}
+              <option value="{{ d.id }}" {{ 'selected' if request.form.get('department_id')|string == d.id|string }}>{{ d.code }} — {{ d.name }}</option>
+            {% endfor %}
+          </select>
+          <span class="hint">Your requisitions are charged to this department's budget.</span>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required minlength="6" placeholder="At least 6 characters">
+        </div>
+        <button class="btn btn-primary" style="width:100%;height:42px" type="submit">Create account</button>
+      </form>
+
+      <p style="margin-top:18px;font-size:14px;color:var(--muted)">
+        Already registered? <a href="{{ url_for('login') }}" style="color:var(--accent);font-weight:600">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% if msgs %}
+  <div class="toasts" role="status" aria-live="polite">
+    {% for cat, m in msgs %}
+      <div class="toast {{ cat }}"><span>{{ ic.icon('alert') }}</span><span>{{ m }}</span><button class="close">&times;</button></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ BUILD|replace(' ', '-') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="{{ url_for('manifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<title>CampusProcure — procurement without the paper trail</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ BUILD|replace(' ', '-') }}">
+</head>
+<body>
+<div class="landing">
+  <div class="land-nav">
+    <a class="brand" href="{{ url_for('index') }}" style="padding:0">
+      <span class="brand-mark">CP</span>
+      <span class="brand-name">CampusProcure</span>
+    </a>
+    <div class="topbar-spacer"></div>
+    {% if current_user %}
+      <a class="btn" href="{{ url_for('officer_dashboard') if current_user.role in ['officer','admin'] else url_for('requester_dashboard') }}">Open workspace</a>
+    {% else %}
+      <a class="btn btn-ghost" href="{{ url_for('login') }}">Sign in</a>
+      <a class="btn btn-primary" href="{{ url_for('register') }}">Create account</a>
+    {% endif %}
+  </div>
+
+  <section class="hero">
+    <div class="eyebrow">TMSL · Purchase cell</div>
+    <h1>Every purchase request, from asking to receipt.</h1>
+    <p>Raise a requisition against your department budget, collect vendor quotations, compare them on record,
+       and issue a purchase order that can never exceed the balance you actually have.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ url_for('register') }}">Raise your first requisition</a>
+      <a class="btn" href="{{ url_for('login') }}">Sign in to the desk</a>
+    </div>
+  </section>
+
+  <div class="grid g-3" style="margin-bottom:36px">
+    <div class="card kpi">
+      <div class="label">{{ ic.icon('wallet') }} Departments on budget</div>
+      <div class="value">{{ stats.departments }}</div>
+      <div class="foot">Annual budgets tracked to the rupee</div>
+    </div>
+    <div class="card kpi">
+      <div class="label">{{ ic.icon('file') }} Requisitions raised</div>
+      <div class="value">{{ stats.requisitions }}</div>
+      <div class="foot">Each one with a live status</div>
+    </div>
+    <div class="card kpi">
+      <div class="label">{{ ic.icon('users') }} Active vendors</div>
+      <div class="value">{{ stats.vendors }}</div>
+      <div class="foot">Quotations recorded before the decision</div>
+    </div>
+  </div>
+
+  <div class="feature-grid">
+    <div class="card feature">
+      <div class="ico">{{ ic.icon('file') }}</div>
+      <h3>Requisition in one sitting</h3>
+      <p>A title, a justification, a cost and a date. It reaches the purchase cell immediately and you can see where it is.</p>
+    </div>
+    <div class="card feature">
+      <div class="ico">{{ ic.icon('trend') }}</div>
+      <h3>Comparison you can defend</h3>
+      <p>Quotations are recorded first, then ranked. The lowest is marked L1 with the difference from every other bid.</p>
+    </div>
+    <div class="card feature">
+      <div class="ico">{{ ic.icon('wallet') }}</div>
+      <h3>Budget checked at commitment</h3>
+      <p>The balance is verified when the order is issued — the moment the college becomes liable — not when the bill arrives.</p>
+    </div>
+  </div>
+
+  <p style="margin-top:40px;color:var(--faint);font-size:12.5px">
+    Software Engineering mini-project · Karan Shaw · 16500124059 · {{ BUILD }}
+  </p>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ BUILD|replace(' ', '-') }}" defer></script>
+</body>
+</html>

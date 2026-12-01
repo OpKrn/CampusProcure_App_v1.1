@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+{% block title %}Vendors{% endblock %}
+{% block crumb %}Directory{% endblock %}
+{% block topbar_actions %}
+  <a class="btn btn-primary" href="{{ url_for('vendor_new') }}">{{ ic.icon('plus') }} Add vendor</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="t">
+    <div class="sub">{{ vendors|length }} supplier{{ '' if vendors|length == 1 else 's' }} · only active vendors can be quoted</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <form class="filters" method="get" style="flex:1">
+      <div class="search">
+        {{ ic.icon('search') }}
+        <input type="text" name="q" value="{{ q }}" placeholder="Search by vendor name…">
+      </div>
+      <select name="category" style="max-width:190px">
+        <option value="">All categories</option>
+        {% for c in cats %}<option value="{{ c }}" {{ 'selected' if cat == c }}>{{ c }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">Filter</button>
+      {% if q or cat %}<a class="btn btn-ghost" href="{{ url_for('vendors') }}">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  {% if vendors %}
+  <div class="table-wrap">
+    <table class="data responsive">
+      <thead><tr><th>Vendor</th><th>Category</th><th>GSTIN</th><th>Contact</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for v in vendors %}
+        <tr>
+          <td data-label="Vendor"><div class="primary">{{ v.name }}</div><div class="sub">{{ v.phone or '—' }}</div></td>
+          <td data-label="Category">{{ v.category }}</td>
+          <td data-label="GSTIN"><span style="font-family:var(--mono);font-size:12.5px">{{ v.gstin or '—' }}</span></td>
+          <td data-label="Contact"><span class="sub">{{ v.email or '—' }}</span></td>
+          <td data-label="Status">{{ ui.status_badge(v.status) }}</td>
+          <td style="text-align:right">
+            <form method="post" action="{{ url_for('vendor_toggle', vendor_id=v.id) }}"
+                  data-confirm="{{ 'Blacklist' if v.status == 'Active' else 'Re-activate' }} {{ v.name }}?">
+              <button class="btn btn-sm {{ 'btn-danger' if v.status == 'Active' }}" type="submit">
+                {{ 'Blacklist' if v.status == 'Active' else 'Re-activate' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ ui.empty_state('No vendors found', 'Register a supplier to start recording quotations.', url_for('vendor_new'), 'Add a vendor') }}
+  {% endif %}
+</div>
+{% endblock %}

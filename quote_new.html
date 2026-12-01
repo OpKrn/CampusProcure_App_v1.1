@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+{% block title %}Add quotation{% endblock %}
+{% block crumb %}REQ-{{ '%04d'|format(req.id) }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="t">
+    <div class="sub">Against {{ req.title }} · REQ-{{ '%04d'|format(req.id) }}</div>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('requisition_detail', req_id=req.id) }}">Back to request</a>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head"><h2>Quotation</h2></div>
+    <div class="card-body">
+      {% if vendors %}
+      <form method="post" action="{{ url_for('quote_new', req_id=req.id) }}" novalidate>
+        <div class="field">
+          <label for="vendor_id">Vendor <span class="req">*</span></label>
+          <select id="vendor_id" name="vendor_id" required>
+            <option value="">Choose an active vendor…</option>
+            {% for v in vendors %}<option value="{{ v.id }}">{{ v.name }} — {{ v.category }}</option>{% endfor %}
+          </select>
+          <span class="hint">A vendor can quote only once per requisition.</span>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="amount">Quoted amount (&#8377;) <span class="req">*</span></label>
+            <input id="amount" name="amount" type="number" min="1" step="1" required placeholder="42000">
+          </div>
+          <div class="field">
+            <label for="delivery_days">Delivery (days)</label>
+            <input id="delivery_days" name="delivery_days" type="number" min="0" step="1" placeholder="14">
+          </div>
+        </div>
+        <div class="field">
+          <label for="notes">Note</label>
+          <textarea id="notes" name="notes" style="min-height:80px" placeholder="Warranty, terms, anything the comparison should show."></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ ic.icon('check') }} Save quotation</button>
+          <a class="btn btn-ghost" href="{{ url_for('requisition_detail', req_id=req.id) }}">Cancel</a>
+        </div>
+      </form>
+      {% else %}
+        {{ ui.empty_state('No active vendors', 'Every vendor is blacklisted or none is registered yet.', url_for('vendor_new'), 'Add a vendor') }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card" style="align-self:start">
+    <div class="card-head"><h2>Request</h2></div>
+    <div class="card-body">
+      <div class="meta-list" style="grid-template-columns:1fr">
+        <div class="meta-item"><div class="k">Title</div><div class="v">{{ req.title }}</div></div>
+        <div class="meta-item"><div class="k">Estimated cost</div><div class="v">{{ ui.money(req.estimated_cost) }}</div></div>
+        <div class="meta-item"><div class="k">Department</div><div class="v">{{ req.department.code }} · {{ ui.money(req.department.available) }} available</div></div>
+        <div class="meta-item"><div class="k">Existing quotations</div><div class="v">{{ req.quotes|length }}</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

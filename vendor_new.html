@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% block title %}Add vendor{% endblock %}
+{% block crumb %}Directory{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="t"><div class="sub">Only vendors registered here can be quoted against a requisition.</div></div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head"><h2>Supplier details</h2></div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('vendor_new') }}" novalidate>
+        <div class="field">
+          <label for="name">Vendor name <span class="req">*</span></label>
+          <input id="name" name="name" type="text" required placeholder="e.g. Bengal Scientific Supplies"
+                 value="{{ request.form.get('name','') }}">
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+              {% for c in ['General','Lab equipment','Computers','Furniture','Stationery','Services','Maintenance'] %}
+                <option {{ 'selected' if request.form.get('category') == c }}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="gstin">GSTIN</label>
+            <input id="gstin" name="gstin" type="text" maxlength="15" placeholder="15 characters"
+                   value="{{ request.form.get('gstin','') }}" style="font-family:var(--mono);text-transform:uppercase">
+            <span class="hint">Length is validated; the number is not checked against the GST network.</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" placeholder="sales@vendor.in" value="{{ request.form.get('email','') }}">
+          </div>
+          <div class="field">
+            <label for="phone">Phone</label>
+            <input id="phone" name="phone" type="text" placeholder="+91 98765 43210" value="{{ request.form.get('phone','') }}">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ ic.icon('check') }} Register vendor</button>
+          <a class="btn btn-ghost" href="{{ url_for('vendors') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card" style="align-self:start">
+    <div class="card-head"><h2>Why this matters</h2></div>
+    <div class="card-body">
+      <p style="color:var(--muted);font-size:14px">A quotation can only be recorded against an active vendor,
+        and a vendor can hold only one quotation per requisition. Blacklisting a vendor removes it from every
+        future quotation without deleting its history.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

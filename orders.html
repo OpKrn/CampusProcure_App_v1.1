@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+{% block title %}Purchase orders{% endblock %}
+{% block crumb %}Purchase cell{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="t"><div class="sub">{{ items|length }} order{{ '' if items|length == 1 else 's' }} raised</div></div>
+</div>
+
+<div class="card">
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data responsive">
+      <thead><tr><th>PO number</th><th>Requisition</th><th>Vendor</th><th class="num">Amount</th><th>Status</th><th>Issued</th><th></th></tr></thead>
+      <tbody>
+      {% for o in items %}
+        <tr>
+          <td data-label="PO"><div class="primary" style="font-family:var(--mono);font-size:13px">{{ o.po_number }}</div></td>
+          <td data-label="Requisition"><a href="{{ url_for('requisition_detail', req_id=o.requisition_id) }}" style="color:var(--accent);font-weight:600">{{ o.requisition.title }}</a></td>
+          <td data-label="Vendor">{{ o.vendor.name }}</td>
+          <td data-label="Amount" class="num">{{ ui.money(o.amount) }}</td>
+          <td data-label="Status">{{ ui.status_badge(o.status) }}</td>
+          <td data-label="Issued">{{ ui.date(o.issued_on) }}</td>
+          <td style="text-align:right">
+            {% if o.status == 'Issued' %}
+            <form method="post" action="{{ url_for('receive_order', order_id=o.id) }}" data-confirm="Mark {{ o.po_number }} as received?">
+              <button class="btn btn-sm" type="submit">Receive</button>
+            </form>
+            {% else %}<span class="sub">{{ ui.date(o.received_on) }}</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ ui.empty_state('No orders yet', 'An order is raised from an approved requisition once quotations are compared.') }}
+  {% endif %}
+</div>
+{% endblock %}

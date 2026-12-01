@@ -1,0 +1,22 @@
+{% macro status_badge(s) -%}
+{%- set m = {'Submitted':'b-stub','Under Review':'b-rev','Approved':'b-app','Rejected':'b-rej',
+              'Ordered':'b-ord','Received':'b-rec','Active':'b-act','Blacklisted':'b-blk'} -%}
+<span class="badge {{ m.get(s,'b-stub') }}">{{ s }}</span>
+{%- endmacro %}
+
+{% macro money(v) -%}
+&#8377;{{ '{:,.0f}'.format(v or 0) }}
+{%- endmacro %}
+
+{% macro date(d) -%}
+{{ d.strftime('%d %b %Y') if d else '—' }}
+{%- endmacro %}
+
+{% macro empty_state(title, text, href=None, cta=None) -%}
+<div class="empty">
+  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {% if href %}<a class="btn btn-primary" href="{{ href }}">{{ cta }}</a>{% endif %}
+</div>
+{%- endmacro %}

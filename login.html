@@ -1,0 +1,71 @@
+{% import "_icons.html" as ic %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="{{ url_for('manifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<title>Sign in · CampusProcure</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ BUILD|replace(' ', '-') }}">
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-art">
+    <a class="brand" href="{{ url_for('index') }}" style="padding:0;color:inherit">
+      <span class="brand-mark" style="background:rgba(255,255,255,.14);color:#fff">CP</span>
+      <span class="brand-name">CampusProcure</span>
+    </a>
+    <div>
+      <h2>Purchases that stay inside the budget.</h2>
+      <p style="margin-top:16px">Requisitions, quotations, purchase orders and goods receipt in one tracked
+        workflow — with the balance checked at the moment you commit.</p>
+    </div>
+    <p class="quote" style="font-size:12.5px;opacity:.7">TMSL · Software Engineering mini-project</p>
+  </aside>
+
+  <div class="auth-form">
+    <div class="auth-box">
+      <h1>Welcome back</h1>
+      <p class="lead">Sign in to raise a requisition or work the procurement desk.</p>
+
+      <form method="post" action="{{ url_for('login') }}" novalidate>
+        <div class="field">
+          <label for="email">College e-mail</label>
+          <input id="email" name="email" type="email" autocomplete="username" required
+                 placeholder="you@college.edu" value="{{ request.form.get('email','') }}">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+        </div>
+        <button class="btn btn-primary" style="width:100%;height:42px" type="submit">Sign in</button>
+      </form>
+
+      <p style="margin-top:18px;font-size:14px;color:var(--muted)">
+        No account? <a href="{{ url_for('register') }}" style="color:var(--accent);font-weight:600">Create one</a>
+      </p>
+
+      <div class="demo-list">
+        <div class="t">Demo accounts</div>
+        <div class="demo-row"><span>officer</span><span>officer@campusprocure.demo · Officer@123</span></div>
+        <div class="demo-row"><span>approver</span><span>admin@campusprocure.demo · Admin@123</span></div>
+        <div class="demo-row"><span>requester</span><span>ravi.menon@college.edu · Ravi@123</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% if msgs %}
+  <div class="toasts" role="status" aria-live="polite">
+    {% for cat, m in msgs %}
+      <div class="toast {{ cat }}"><span>{{ ic.icon('alert') }}</span><span>{{ m }}</span><button class="close">&times;</button></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ BUILD|replace(' ', '-') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}{{ current_user.department.code if current_user.department else 'Workspace' }}{% endblock %}
+{% block topbar_actions %}
+  <a class="btn btn-primary" href="{{ url_for('requisition_new') }}">{{ ic.icon('plus') }} New requisition</a>
+{% endblock %}
+
+{% block content %}
+{% set open_count = mine | rejectattr('status', 'in', ['Received', 'Rejected']) | list | length %}
+{% set approved = mine | selectattr('status', 'in', ['Approved', 'Ordered', 'Received']) | list | length %}
+{% set spent = mine | sum(attribute='estimated_cost') %}
+
+<div class="grid g-4" style="margin-bottom:20px">
+  <div class="card kpi">
+    <div class="label">{{ ic.icon('wallet') }} Available budget</div>
+    <div class="value">{{ ui.money(dept.available) if dept else '—' }}</div>
+    <div class="foot">{{ dept.code if dept }} · of {{ ui.money(dept.budget_annual) if dept }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">{{ ic.icon('file') }} Open requests</div>
+    <div class="value">{{ open_count }}</div>
+    <div class="foot">Waiting on review, order or delivery</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">{{ ic.icon('check') }} Approved</div>
+    <div class="value">{{ approved }}</div>
+    <div class="foot">Sanctioned or already ordered</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">{{ ic.icon('trend') }} Value requested</div>
+    <div class="value">{{ ui.money(spent) }}</div>
+    <div class="foot">Across {{ mine|length }} requisition{{ '' if mine|length == 1 else 's' }}</div>
+  </div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head">
+      <h2>Recent requisitions</h2>
+      <div class="topbar-spacer"></div>
+      <a class="btn btn-sm btn-ghost" href="{{ url_for('requisitions') }}">View all {{ ic.icon('chevron') }}</a>
+    </div>
+    {% if mine %}
+    <div class="table-wrap">
+      <table class="data responsive">
+        <thead><tr><th>Requisition</th><th>Category</th><th class="num">Amount</th><th>Status</th><th>Raised</th></tr></thead>
+        <tbody>
+        {% for r in mine[:8] %}
+          <tr data-href="{{ url_for('requisition_detail', req_id=r.id) }}">
+            <td data-label="Requisition"><div class="primary">{{ r.title }}</div><div class="sub">REQ-{{ '%04d'|format(r.id) }}</div></td>
+            <td data-label="Category">{{ r.category }}</td>
+            <td data-label="Amount" class="num">{{ ui.money(r.estimated_cost) }}</td>
+            <td data-label="Status">{{ ui.status_badge(r.status) }}</td>
+            <td data-label="Raised">{{ ui.date(r.created_at) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ ui.empty_state('No requisitions yet', 'Raise your first purchase request and it will appear here with a live status.', url_for('requisition_new'), 'Raise a requisition') }}
+    {% endif %}
+  </div>
+
+  <div class="grid" style="align-content:start">
+    <div class="card">
+      <div class="card-head"><h2>Department budget</h2></div>
+      <div class="card-body">
+        {% if dept %}
+          {% set pct = (dept.budget_used / dept.budget_annual * 100) if dept.budget_annual else 0 %}
+          <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px">
+            <span>Committed</span><span>{{ ui.money(dept.budget_used) }}</span>
+          </div>
+          <div class="meter"><span data-meter="{{ pct|round(1) }}"></span></div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--faint);margin-top:8px">
+            <span>{{ pct|round(0)|int }}% used</span><span>{{ ui.money(dept.budget_annual) }} annual</span>
+          </div>
+          <div class="note" style="margin-top:16px">
+            {{ dept.name }}. A purchase order is refused when it exceeds the available balance.
+          </div>
+        {% else %}
+          <p style="color:var(--muted)">No department is linked to your account.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>How it moves</h2></div>
+      <div class="card-body">
+        <ul class="timeline">
+          <li class="done"><div class="t">Submitted</div><div class="d">Reaches the purchase cell</div></li>
+          <li><div class="t">Under review</div><div class="d">Officer checks it and records a note</div></li>
+          <li><div class="t">Approved</div><div class="d">Quotations are collected and ranked</div></li>
+          <li><div class="t">Ordered</div><div class="d">A purchase order commits the budget</div></li>
+          <li><div class="t">Received</div><div class="d">Goods arrive, the requisition closes</div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

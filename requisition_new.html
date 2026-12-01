@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+{% block title %}Raise a requisition{% endblock %}
+{% block crumb %}New request{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="t">
+    <div class="sub">It reaches the purchase cell immediately, with your department and budget attached.</div>
+  </div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head"><h2>Request details</h2></div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('requisition_new') }}" novalidate>
+        <div class="field">
+          <label for="title">What do you need? <span class="req">*</span></label>
+          <input id="title" name="title" type="text" required maxlength="160"
+                 placeholder="e.g. 20 laboratory chairs for CSE Lab 2" value="{{ request.form.get('title','') }}">
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+              {% for c in ['General','Lab equipment','Computers','Furniture','Stationery','Services','Maintenance'] %}
+                <option {{ 'selected' if request.form.get('category') == c }}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="estimated_cost">Estimated cost (&#8377;) <span class="req">*</span></label>
+            <input id="estimated_cost" name="estimated_cost" type="number" min="1" step="1" required
+                   placeholder="45000" value="{{ request.form.get('estimated_cost','') }}">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="needed_by">Needed by</label>
+          <input id="needed_by" name="needed_by" type="date" value="{{ request.form.get('needed_by','') }}">
+          <span class="hint">Optional, but it helps the purchase cell plan the order.</span>
+        </div>
+
+        <div class="field">
+          <label for="justification">Justification <span class="req">*</span></label>
+          <textarea id="justification" name="justification" required
+                    placeholder="Why this purchase is needed, and what happens if it is delayed.">{{ request.form.get('justification','') }}</textarea>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ ic.icon('check') }} Submit requisition</button>
+          <a class="btn btn-ghost" href="{{ url_for('requisitions') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid" style="align-content:start">
+    <div class="card">
+      <div class="card-head"><h2>Charged to</h2></div>
+      <div class="card-body">
+        {% if dept %}
+        <div class="meta-list" style="grid-template-columns:1fr">
+          <div class="meta-item"><div class="k">Department</div><div class="v">{{ dept.code }} — {{ dept.name }}</div></div>
+          <div class="meta-item"><div class="k">Available balance</div><div class="v">{{ ui.money(dept.available) }}</div></div>
+        </div>
+        {% set pct = (dept.budget_used / dept.budget_annual * 100) if dept.budget_annual else 0 %}
+        <div class="meter" style="margin-top:14px"><span data-meter="{{ pct|round(1) }}"></span></div>
+        <div style="font-size:12.5px;color:var(--faint);margin-top:8px">{{ pct|round(0)|int }}% of {{ ui.money(dept.budget_annual) }} committed</div>
+        {% else %}
+        <p style="color:var(--muted)">No department linked to your account.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>What happens next</h2></div>
+      <div class="card-body">
+        <ul class="timeline">
+          <li class="now"><div class="t">Submitted</div><div class="d">Queued for the purchase cell</div></li>
+          <li><div class="t">Reviewed</div><div class="d">Approved or returned with a note</div></li>
+          <li><div class="t">Quoted</div><div class="d">Vendors are compared and ranked</div></li>
+          <li><div class="t">Ordered</div><div class="d">Budget committed, PO issued</div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

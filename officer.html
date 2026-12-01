@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+{% block title %}Procurement desk{% endblock %}
+{% block crumb %}Purchase cell{% endblock %}
+{% block topbar_actions %}
+  <a class="btn" href="{{ url_for('vendors') }}">{{ ic.icon('users') }} Vendors</a>
+  <a class="btn btn-primary" href="{{ url_for('orders') }}">{{ ic.icon('box') }} Orders</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid g-4" style="margin-bottom:20px">
+  <div class="card kpi">
+    <div class="label">{{ ic.icon('file') }} Awaiting review</div>
+    <div class="value">{{ counters.submitted }}</div>
+    <div class="foot">Newly submitted</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">{{ ic.icon('clock') }} Under review</div>
+    <div class="value">{{ counters.review }}</div>
+    <div class="foot">Being checked now</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">{{ ic.icon('check') }} Approved</div>
+    <div class="value">{{ counters.approved }}</div>
+    <div class="foot">Ready for quotations</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">{{ ic.icon('box') }} Orders in flight</div>
+    <div class="value">{{ counters.orders }}</div>
+    <div class="foot">{{ counters.vendors }} active vendors</div>
+  </div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head">
+      <h2>Queue</h2>
+      <div class="topbar-spacer"></div>
+      <span class="sub">{{ pending|length }} open</span>
+    </div>
+    {% if pending %}
+    <div class="table-wrap">
+      <table class="data responsive">
+        <thead><tr><th>Requisition</th><th>Dept</th><th class="num">Estimated</th><th>Status</th><th>Waiting</th></tr></thead>
+        <tbody>
+        {% for r in pending %}
+          <tr data-href="{{ url_for('requisition_detail', req_id=r.id) }}">
+            <td data-label="Requisition"><div class="primary">{{ r.title }}</div><div class="sub">REQ-{{ '%04d'|format(r.id) }} · {{ r.requester.name }}</div></td>
+            <td data-label="Dept">{{ r.department.code }}</td>
+            <td data-label="Estimated" class="num">{{ ui.money(r.estimated_cost) }}</td>
+            <td data-label="Status">{{ ui.status_badge(r.status) }}</td>
+            <td data-label="Waiting">{{ ui.date(r.created_at) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ ui.empty_state('Queue is clear', 'Nothing is waiting for a decision right now.') }}
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Department budgets</h2></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Dept</th><th class="num">Available</th><th style="width:34%">Used</th></tr></thead>
+        <tbody>
+        {% for d in departments %}
+          {% set pct = (d.budget_used / d.budget_annual * 100) if d.budget_annual else 0 %}
+          <tr>
+            <td><div class="primary">{{ d.code }}</div><div class="sub">{{ d.name }}</div></td>
+            <td class="num">{{ ui.money(d.available) }}</td>
+            <td>
+              <div class="meter"><span data-meter="{{ pct|round(1) }}"></span></div>
+              <div class="sub" style="margin-top:5px">{{ pct|round(0)|int }}% of {{ ui.money(d.budget_annual) }}</div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

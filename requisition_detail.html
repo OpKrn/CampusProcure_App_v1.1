@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ req.title }}{% endblock %}
+{% block crumb %}REQ-{{ '%04d'|format(req.id) }}{% endblock %}
+{% block topbar_actions %}
+  {% if current_user.role in ['officer','admin'] and req.status in ['Submitted','Under Review','Approved'] %}
+    <a class="btn" href="{{ url_for('quote_new', req_id=req.id) }}">{{ ic.icon('plus') }} Add quotation</a>
+    <a class="btn btn-primary" href="{{ url_for('compare', req_id=req.id) }}">{{ ic.icon('trend') }} Compare</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% set order = req.order %}
+<div class="page-head" style="margin-bottom:18px">
+  <div class="t" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    {{ ui.status_badge(req.status) }}
+    <span class="sub">REQ-{{ '%04d'|format(req.id) }} · {{ req.category }} · raised {{ ui.date(req.created_at) }}</span>
+  </div>
+</div>
+
+<div class="split">
+  <div class="grid" style="align-content:start">
+    <div class="card">
+      <div class="card-head"><h2>Request</h2></div>
+      <div class="card-body">
+        <div class="meta-list">
+          <div class="meta-item"><div class="k">Estimated cost</div><div class="v">{{ ui.money(req.estimated_cost) }}</div></div>
+          <div class="meta-item"><div class="k">Needed by</div><div class="v">{{ req.needed_by or '—' }}</div></div>
+          <div class="meta-item"><div class="k">Department</div><div class="v">{{ req.department.code }} — {{ req.department.name }}</div></div>
+          <div class="meta-item"><div class="k">Raised by</div><div class="v">{{ req.requester.name }}</div></div>
+        </div>
+        <div style="margin-top:20px">
+          <div class="k" style="font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:650;margin-bottom:6px">Justification</div>
+          <p style="color:var(--text)">{{ req.justification }}</p>
+        </div>
+        {% if req.officer_note %}
+          <div class="note" style="margin-top:18px">
+            <strong style="color:var(--text)">Officer note</strong><br>{{ req.officer_note }}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Vendor quotations</h2>
+        <div class="topbar-spacer"></div>
+        <span class="sub">{{ quotes|length }} recorded</span>
+      </div>
+      {% if quotes %}
+      <div class="table-wrap">
+        <table class="data responsive">
+          <thead><tr><th>Vendor</th><th class="num">Amount</th><th class="num">Delivery</th><th>Rank</th>
+            {% if current_user.role in ['officer','admin'] and req.status == 'Approved' and not order %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for q in quotes %}
+            <tr>
+              <td data-label="Vendor"><div class="primary">{{ q.vendor.name }}</div><div class="sub">{{ q.vendor.category }}</div></td>
+              <td data-label="Amount" class="num">{{ ui.money(q.amount) }}</td>
+              <td data-label="Delivery" class="num">{{ q.delivery_days }} d</td>
+              <td data-label="Rank">{% if lowest and q.id == lowest.id %}<span class="badge b-app">L1</span>{% else %}<span class="sub">+{{ ui.money(q.amount - lowest.amount) }}</span>{% endif %}</td>
+              {% if current_user.role in ['officer','admin'] and req.status == 'Approved' and not order %}
+              <td data-label="Action" style="text-align:right">
+                <form method="post" action="{{ url_for('issue_order', req_id=req.id, quote_id=q.id) }}"
+                      data-confirm="Issue a purchase order to {{ q.vendor.name }} for {{ ui.money(q.amount) }}?">
+                  <button class="btn btn-sm btn-primary" type="submit">Issue order</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="card-body">
+          <p style="color:var(--muted)">No quotations recorded yet.
+          {% if current_user.role in ['officer','admin'] %}<a href="{{ url_for('quote_new', req_id=req.id) }}" style="color:var(--accent);font-weight:600">Add the first one</a>.{% endif %}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if order %}
+    <div class="card">
+      <div class="card-head"><h2>Purchase order</h2><div class="topbar-spacer"></div>{{ ui.status_badge(order.status) }}</div>
+      <div class="card-body">
+        <div class="meta-list">
+          <div class="meta-item"><div class="k">PO number</div><div class="v">{{ order.po_number }}</div></div>
+          <div class="meta-item"><div class="k">Vendor</div><div class="v">{{ order.vendor.name }}</div></div>
+          <div class="meta-item"><div class="k">Amount</div><div class="v">{{ ui.money(order.amount) }}</div></div>
+          <div class="meta-item"><div class="k">Issued on</div><div class="v">{{ ui.date(order.issued_on) }}</div></div>
+        </div>
+        {% if current_user.role in ['officer','admin'] and order.status == 'Issued' %}
+        <form method="post" action="{{ url_for('receive_order', order_id=order.id) }}" style="margin-top:18px"
+              data-confirm="Mark {{ order.po_number }} as received?">
+          <button class="btn btn-primary" type="submit">{{ ic.icon('check') }} Mark goods received</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="grid" style="align-content:start">
+    <div class="card">
+      <div class="card-head"><h2>Progress</h2></div>
+      <div class="card-body">
+        {% set order_steps = ['Submitted','Under Review','Approved','Ordered','Received'] %}
+        {% set idx = order_steps.index(req.status) if req.status in order_steps else 0 %}
+        <ul class="timeline">
+          {% for s in order_steps %}
+            <li class="{{ 'done' if loop.index0 < idx else ('now' if loop.index0 == idx) }}">
+              <div class="t">{{ s }}</div>
+              <div class="d">
+                {% if s == 'Submitted' %}Reaches the purchase cell
+                {% elif s == 'Under Review' %}Officer checks it and records a note
+                {% elif s == 'Approved' %}Quotations are collected and ranked
+                {% elif s == 'Ordered' %}A purchase order commits the budget
+                {% else %}Goods arrive and the requisition closes{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if req.status == 'Rejected' %}
+          <div class="note danger" style="margin-top:16px">This requisition was rejected. The note above explains why.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Department budget</h2></div>
+      <div class="card-body">
+        {% set d = req.department %}
+        {% set pct = (d.budget_used / d.budget_annual * 100) if d.budget_annual else 0 %}
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px">
+          <span>Committed</span><span>{{ ui.money(d.budget_used) }}</span>
+        </div>
+        <div class="meter"><span data-meter="{{ pct|round(1) }}"></span></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--faint);margin-top:8px">
+          <span>{{ pct|round(0)|int }}% used</span><span>{{ ui.money(d.available) }} left</span>
+        </div>
+      </div>
+    </div>
+
+    {% if current_user.role in ['officer','admin'] and req.status in ['Submitted','Under Review'] %}
+    <div class="card">
+      <div class="card-head"><h2>Decision</h2></div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('review_requisition', req_id=req.id) }}">
+          <div class="field">
+            <label for="status">Set status</label>
+            <select id="status" name="status" required>
+              <option value="Under Review">Under review</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="officer_note">Note to the requester</label>
+            <textarea id="officer_note" name="officer_note" style="min-height:88px"
+                      placeholder="Reason for the decision — the requester sees this."></textarea>
+          </div>
+          <button class="btn btn-primary" style="width:100%" type="submit">Record decision</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ 'All requisitions' if current_user.role in ['officer','admin'] else 'My requisitions' }}{% endblock %}
+{% block crumb %}Workspace{% endblock %}
+{% block topbar_actions %}
+  <a class="btn btn-primary" href="{{ url_for('requisition_new') }}">{{ ic.icon('plus') }} New requisition</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="t">
+    <div class="sub">{{ items|length }} record{{ '' if items|length == 1 else 's' }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="filters" style="flex:1">
+      <div class="search">
+        {{ ic.icon('search') }}
+        <input type="text" id="reqFilter" placeholder="Search title, category or REQ number…" data-filter="#reqTable">
+      </div>
+    </div>
+  </div>
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data responsive" id="reqTable">
+      <thead><tr>
+        <th>Requisition</th><th>Department</th><th>Raised by</th>
+        <th class="num">Estimated</th><th>Status</th><th>Raised</th>
+      </tr></thead>
+      <tbody>
+      {% for r in items %}
+        <tr data-href="{{ url_for('requisition_detail', req_id=r.id) }}">
+          <td data-label="Requisition"><div class="primary">{{ r.title }}</div><div class="sub">REQ-{{ '%04d'|format(r.id) }} · {{ r.category }}</div></td>
+          <td data-label="Department">{{ r.department.code }}</td>
+          <td data-label="Raised by">{{ r.requester.name }}</td>
+          <td data-label="Estimated" class="num">{{ ui.money(r.estimated_cost) }}</td>
+          <td data-label="Status">{{ ui.status_badge(r.status) }}</td>
+          <td data-label="Raised">{{ ui.date(r.created_at) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ ui.empty_state('Nothing here yet', 'When a requisition is raised it appears here with its status.', url_for('requisition_new'), 'Raise a requisition') }}
+  {% endif %}
+</div>
+{% endblock %}
